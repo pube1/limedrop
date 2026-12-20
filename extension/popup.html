@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limedrop</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" class="logo" />
+      <div class="brand-text">
+        <h1>Limedrop</h1>
+        <p class="subtitle" data-i18n="subtitle">Captured on this tab</p>
+      </div>
+    </div>
+    <span id="connection-badge" class="pill pill-pending">
+      <span class="status-dot"></span>
+      <span id="connection-text" data-i18n="pairing">Pairing...</span>
+    </span>
+  </header>
+
+  <section class="hero">
+    <div id="stream-count" class="stat">0</div>
+    <div class="hero-actions">
+      <button id="refresh-btn" type="button" class="btn btn-secondary" data-i18n="refresh">Refresh</button>
+      <button id="clear-btn" type="button" class="btn btn-ghost" data-i18n="clear">Clear</button>
+    </div>
+  </section>
+
+  <div id="error-banner" class="banner hidden" role="alert"></div>
+
+  <main id="streams-list" class="streams-list">
+    <div class="empty-state"><p data-i18n="loading">Loading captured streams...</p></div>
+  </main>
+
+  <footer class="footer">
+    <label class="switch" id="preserve-range-label">
+      <input type="checkbox" id="preserve-range-toggle" />
+      <span class="switch-track"><span class="switch-thumb"></span></span>
+      <span class="switch-text" data-i18n="preserveRange">Keep YouTube range</span>
+    </label>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

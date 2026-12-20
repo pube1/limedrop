@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Limedrop logo: parallel streams merging into one download arrow. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="1" stop-color="#070707"/>
+    </linearGradient>
+    <linearGradient id="lime" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="860">
+      <stop offset="0" stop-color="#d4ff8a"/>
+      <stop offset="1" stop-color="#9fe03a"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.03"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="232" fill="url(#bg)"/>
+  <rect x="34" y="34" width="956" height="956" rx="230" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <g fill="none" stroke="url(#lime)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- side streams (parallel parts) -->
+    <path d="M340 230 V360" stroke-width="72" stroke-opacity="0.5"/>
+    <path d="M684 230 V360" stroke-width="72" stroke-opacity="0.5"/>
+    <!-- main shaft + arrow head -->
+    <path d="M512 200 V640" stroke-width="96"/>
+    <path d="M322 470 L512 660 L702 470" stroke-width="96"/>
+    <!-- tray -->
+    <path d="M300 812 H724" stroke-width="88"/>
+  </g>
+</svg>

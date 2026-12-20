@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Simplified Limedrop mark for 16-32 px: thicker strokes, no side streams. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c1c1c"/>
+      <stop offset="1" stop-color="#070707"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <g fill="none" stroke="#b8f35b" stroke-linecap="round" stroke-linejoin="round" stroke-width="150">
+    <path d="M512 170 V600"/>
+    <path d="M280 400 L512 632 L744 400"/>
+    <path d="M260 840 H764"/>
+  </g>
+</svg>

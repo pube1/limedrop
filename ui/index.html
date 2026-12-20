@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limedrop — Video Downloader</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="custom-titlebar" data-tauri-drag-region>
+    <div class="titlebar-left" data-tauri-drag-region>
+      <span class="titlebar-dot" data-tauri-drag-region></span>
+      <span class="titlebar-label" data-tauri-drag-region>LIMEDROP</span>
+    </div>
+    <div class="titlebar-controls">
+      <button id="win-min" type="button" class="win-btn" aria-label="Minimize" title="Minimize" data-i18n-title="window.minimize" data-i18n-aria-label="window.minimize">
+        <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M2 6h8" />
+        </svg>
+      </button>
+      <button id="win-max" type="button" class="win-btn" aria-label="Maximize / Restore" title="Maximize / Restore" data-i18n-title="window.maximize" data-i18n-aria-label="window.maximize">
+        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="2" y="2" width="8" height="8" rx="1.5" />
+        </svg>
+      </button>
+      <button id="win-close" type="button" class="win-btn win-btn-close" aria-label="Close" title="Close" data-i18n-title="window.close" data-i18n-aria-label="window.close">
+        <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+          <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="logo.png" alt="" class="logo-img" />
+        <div class="brand-text">
+          <h1>Limedrop</h1>
+          <p class="subtitle" data-i18n="brand.subtitle">Parallel Media Downloader</p>
+        </div>
+      </div>
+
+      <nav class="tab-switcher" aria-label="Primary views" data-i18n-aria-label="nav.aria">
+        <button id="tab-downloads" type="button" class="tab-btn active" data-tab="downloads">
+          <span data-i18n="nav.downloads">Downloads</span> <span id="active-count-badge" class="tab-count hidden">0</span>
+        </button>
+        <button id="tab-settings" type="button" class="tab-btn" data-tab="settings">
+          <span data-i18n="nav.settings">Settings</span>
+        </button>
+      </nav>
+
+      <div class="status-cluster">
+        <span id="connection-badge" class="pill pill-pending">
+          <span class="status-dot"></span>
+          <span id="connection-text" data-i18n="conn.connecting">Connecting...</span>
+        </span>
+        <button id="theme-toggle" type="button" class="icon-btn" title="Switch to light theme" aria-label="Switch to light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="global-banner" class="banner hidden" role="alert"></div>
+    <div id="update-banner" class="update-banner hidden" role="status">
+      <span id="update-banner-text"></span>
+      <div class="update-banner-actions">
+        <button id="update-banner-download" type="button" class="btn btn-primary btn-sm" data-i18n="update.download">Download</button>
+        <button id="update-banner-dismiss" type="button" class="btn btn-ghost btn-sm" data-i18n="update.later">Later</button>
+      </div>
+    </div>
+
+    <main class="main-content">
+      <section id="view-downloads" class="view-panel">
+        <div class="view-toolbar">
+          <div class="summary-stats">
+            <span id="stat-total" class="stat-item">0 items</span>
+            <span id="stat-active" class="stat-item">0 active</span>
+            <span id="stat-speed" class="stat-item">0 B/s</span>
+          </div>
+          <div class="toolbar-actions">
+            <button id="refresh-downloads-btn" type="button" class="btn btn-secondary btn-sm" data-i18n="downloads.refresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="downloads-list" class="downloads-list">
+          <div class="empty-state">
+            <h2 data-i18n="downloads.emptyTitle">No downloads yet</h2>
+            <p data-i18n-html="downloads.emptyFirstTime">Play a video in your browser and click the Download button on it.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view-panel hidden">
+        <div class="settings-card app-card">
+          <div class="settings-header">
+            <div>
+              <h2 data-i18n="app.title">App</h2>
+              <p class="settings-desc"><span data-i18n="app.version">Version</span> <strong id="app-version">–</strong></p>
+            </div>
+            <button id="check-update-btn" type="button" class="btn btn-secondary btn-sm" data-i18n="update.check">Check for updates</button>
+          </div>
+          <label class="switch-row">
+            <input id="setting-autostart" type="checkbox" class="switch-input" />
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-text">
+              <span class="field-label" data-i18n="app.autostart">Start Limedrop when Windows starts</span>
+              <small class="field-hint" data-i18n="app.autostartHint"></small>
+            </span>
+          </label>
+          <p id="app-feedback" class="form-feedback" aria-live="polite"></p>
+        </div>
+
+        <div class="settings-card extension-card">
+          <div class="settings-header">
+            <div>
+              <h2 data-i18n="ext.title">Browser Extension</h2>
+              <p class="settings-desc" data-i18n="ext.desc">Install or update the Limedrop extension in Chrome or Edge.</p>
+            </div>
+            <div class="extension-actions">
+              <button id="install-ext-chrome-btn" type="button" class="btn btn-primary" data-browser="chrome" data-i18n="ext.setupChrome">Set up in Chrome</button>
+              <button id="install-ext-edge-btn" type="button" class="btn btn-secondary" data-browser="edge" data-i18n="ext.setupEdge">Set up in Edge</button>
+            </div>
+          </div>
+          <ol class="extension-steps">
+            <li data-i18n-html="ext.step1"></li>
+            <li data-i18n-html="ext.step2"></li>
+            <li data-i18n-html="ext.step3"></li>
+          </ol>
+          <p class="settings-desc" data-i18n="ext.updateHint"></p>
+          <p id="extension-setup-feedback" class="form-feedback" aria-live="polite"></p>
+          <p id="extension-status-line" class="extension-status-line" aria-live="polite"></p>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header">
+            <div>
+              <h2 data-i18n="settings.title">Download Settings</h2>
+              <p class="settings-desc" data-i18n="settings.desc">Changes apply right away.</p>
+            </div>
+          </div>
+
+          <form id="settings-form" class="settings-form">
+            <div class="form-grid">
+              <label class="field field-wide">
+                <span class="field-label" data-i18n="settings.downloadDir">Download Directory</span>
+                <input id="setting-download-dir" name="download_dir" type="text" required placeholder="C:\Users\...\Downloads\Limedrop" />
+              </label>
+
+              <label class="field">
+                <span class="field-label" data-i18n="settings.maxConcurrent">Max Concurrent Downloads</span>
+                <input id="setting-max-concurrent" name="max_concurrent_downloads" type="number" min="1" max="16" required />
+                <small class="field-hint" data-i18n="settings.maxConcurrentHint"></small>
+              </label>
+
+              <label class="field">
+                <span class="field-label" data-i18n="settings.ffmpegPath">FFmpeg Executable Path</span>
+                <input id="setting-ffmpeg-path" name="ffmpeg_path" type="text" placeholder="Auto-detect ffmpeg" data-i18n-placeholder="settings.ffmpegPlaceholder" />
+                <small class="field-hint" data-i18n="settings.ffmpegHint"></small>
+              </label>
+            </div>
+
+            <details class="advanced-settings">
+              <summary data-i18n="settings.advanced">Advanced settings</summary>
+              <p class="advanced-warning" data-i18n="settings.advancedWarning"></p>
+              <div class="form-grid">
+                <label class="field">
+                  <span class="field-label" data-i18n="settings.parts">Parts Per Download</span>
+                  <input id="setting-parts" name="parts_per_download" type="number" min="1" max="32" required />
+                  <small class="field-hint" data-i18n="settings.partsHint"></small>
+                </label>
+
+                <label class="field">
+                  <span class="field-label" data-i18n="settings.maxRetries">Max Retries Per Part</span>
+                  <input id="setting-max-retries" name="max_retries_per_part" type="number" min="0" max="20" required />
+                  <small class="field-hint" data-i18n="settings.maxRetriesHint"></small>
+                </label>
+
+                <label class="field">
+                  <span class="field-label" data-i18n="settings.serverPort">Server Port (127.0.0.1)</span>
+                  <input id="setting-server-port" name="server_port" type="number" min="1024" max="65535" required />
+                  <small class="field-hint" data-i18n="settings.serverPortHint"></small>
+                </label>
+
+                <label class="field field-wide">
+                  <span class="field-label" data-i18n="settings.extensionIds">Allowed Chrome Extension IDs</span>
+                  <input id="setting-extension-ids" name="allowed_extension_ids" type="text" placeholder="mojnecnfeaohphnjpmliegnkgcjggjeg" />
+                  <small class="field-hint" data-i18n="settings.extensionIdsHint"></small>
+                </label>
+              </div>
+              <div class="advanced-actions">
+                <button id="register-native-host-btn" type="button" class="btn btn-secondary btn-sm" data-i18n="settings.registerHost">Re-register Chrome Native Host</button>
+                <small class="field-hint" data-i18n="settings.registerHostHint"></small>
+              </div>
+            </details>
+
+            <div class="form-footer">
+              <span id="settings-feedback" class="form-feedback" aria-live="polite"></span>
+              <button id="save-settings-btn" type="submit" class="btn btn-primary" data-i18n="settings.save">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="extension-gate" class="extension-gate hidden" role="dialog" aria-modal="true" aria-labelledby="extension-gate-title">
+    <div class="extension-gate-card">
+      <span class="extension-gate-badge" data-i18n="gate.badge">Required step</span>
+      <h2 id="extension-gate-title" data-i18n="gate.title">Install the Limedrop browser extension</h2>
+      <p id="extension-gate-reason" class="extension-gate-reason" data-i18n="gate.reasonMissing"></p>
+      <div class="extension-actions">
+        <button id="gate-install-chrome-btn" type="button" class="btn btn-primary" data-browser="chrome" data-i18n="ext.setupChrome">Set up in Chrome</button>
+        <button id="gate-install-edge-btn" type="button" class="btn btn-secondary" data-browser="edge" data-i18n="ext.setupEdge">Set up in Edge</button>
+      </div>
+      <ol class="extension-steps">
+        <li data-i18n-html="ext.step1"></li>
+        <li data-i18n-html="ext.step2"></li>
+        <li data-i18n-html="ext.step3"></li>
+      </ol>
+      <p id="gate-setup-feedback" class="form-feedback" aria-live="polite"></p>
+      <p class="extension-gate-wait"><span class="extension-gate-spinner" aria-hidden="true"></span><span data-i18n="gate.waiting">Waiting for the extension to connect…</span></p>
+      <button id="extension-gate-skip" type="button" class="extension-gate-skip" data-i18n="gate.skip">Skip for now</button>
+    </div>
+  </div>
+
+  <div id="autostart-prompt" class="extension-gate hidden" role="dialog" aria-modal="true" aria-labelledby="autostart-prompt-title">
+    <div class="extension-gate-card autostart-card">
+      <h2 id="autostart-prompt-title" data-i18n="autostartPrompt.title">Start Limedrop with Windows?</h2>
+      <p class="extension-gate-reason" data-i18n="autostartPrompt.body"></p>
+      <div class="extension-actions">
+        <button id="autostart-prompt-yes" type="button" class="btn btn-primary" data-i18n="autostartPrompt.yes">Yes, start it</button>
+        <button id="autostart-prompt-no" type="button" class="btn btn-secondary" data-i18n="autostartPrompt.no">No thanks</button>
+      </div>
+      <p class="settings-desc" data-i18n="autostartPrompt.note"></p>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Rust build artifacts
+/target/
+
+# Node / JS
+node_modules/
+npm-debug.log*
+
+# SQLite / local runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+auth.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Built by scripts/build-installer.ps1
+src-tauri/binaries/
