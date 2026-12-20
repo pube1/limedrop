@@ -182,9 +182,8 @@ HLS/DASH videolar ve ayrı ses izleri için FFmpeg gerekir (`winget install Gyan
 
 ## License
 
-Limedrop is free software under the [GNU General Public License v3.0](LICENSE). You can use, study, change and
-share it. If you distribute a modified version, it must stay open source under the same license and keep the
-original copyright notice.
+Limedrop is released under the [MIT License](LICENSE). You can use, change and share it freely, including in
+your own projects. Just keep the copyright notice and the license text.
 
 Copyright © 2026 pube1
 

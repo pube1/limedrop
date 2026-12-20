@@ -2,7 +2,7 @@
   "name": "tool53",
   "version": "0.1.0",
   "private": true,
-  "license": "GPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "description": "Limedrop Chrome MV3 extension, Rust downloader backend, and Tauri desktop app",
   "scripts": {
