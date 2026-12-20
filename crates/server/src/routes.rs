@@ -146,6 +146,17 @@ async fn resolve_youtube(
             })),
         )
             .into_response(),
+        // The extension answers this by queueing the page for yt-dlp instead.
+        Err(downloader::YouTubeResolveError::Blocked { reason, video_id, title }) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({
+                "error": "youtube_blocked",
+                "message": reason,
+                "video_id": video_id,
+                "title": title,
+            })),
+        )
+            .into_response(),
         Err(err) => (
             StatusCode::BAD_GATEWAY,
             Json(json!({

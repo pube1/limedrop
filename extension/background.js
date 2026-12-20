@@ -279,6 +279,25 @@ function isYouTubeVideoPage(pageUrl) {
   return false;
 }
 
+function buildYtDlpEntry(err, pageUrl, message = {}) {
+  const videoId = err?.videoId || null;
+  const url = videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}` : pageUrl;
+  return {
+    type: "single",
+    stream: {
+      site: "youtube",
+      kind: "ytdlp",
+      url,
+      normalizedUrl: url,
+      headers: {},
+      title: err?.title || message.title || videoId || "video",
+      videoId,
+      pageUrl,
+    },
+    capturedAt: Date.now(),
+  };
+}
+
 function buildResolvedYouTubeEntry(resolved, pageUrl) {
   const pairId =
     typeof crypto?.randomUUID === "function"
@@ -340,7 +359,22 @@ async function handleDownloadForVideo(message, sender) {
   // (bypasses Chrome's SABR/UMP streaming with zero yt-dlp dependency).
   const ytPageUrl = message.containerPageUrl || message.pageUrl || "";
   if (isYouTubeVideoPage(ytPageUrl)) {
-    const resolved = await resolveYouTube(ytPageUrl);
+    let resolved;
+    try {
+      resolved = await resolveYouTube(ytPageUrl);
+    } catch (err) {
+      if (err?.code !== "youtube_blocked") throw err;
+      // YouTube cuts direct downloads off after the first minute: let the app's yt-dlp do it.
+      const entry = buildYtDlpEntry(err, ytPageUrl, message);
+      await downloadEntry(entry);
+      return {
+        ok: true,
+        entryType: "single",
+        kind: "video",
+        title: entry.stream.title,
+        debug: { matchedBy: "youtube_ytdlp", videoId: entry.stream.videoId, reason: err.message },
+      };
+    }
     const entry = buildResolvedYouTubeEntry(resolved, ytPageUrl);
     await downloadEntry(entry);
     return {

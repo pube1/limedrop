@@ -37,6 +37,44 @@ pub enum YouTubeResolveError {
     Http(#[from] reqwest::Error),
     #[error("YouTube did not return any direct downloadable (non-SABR/non-DRM) streams: {0}")]
     NoDirectStreams(String),
+    /// YouTube answered, but only lets the first part of the file be read (it wants a
+    /// proof-of-origin token) or asks to sign in to prove we're not a bot.
+    #[error("YouTube blocked this download: {reason}")]
+    Blocked { reason: String, video_id: String, title: Option<String> },
+}
+
+/// Byte offsets checked before a URL is trusted: start, middle and end of the file.
+/// YouTube now serves only roughly the first minute of a stream to clients without a
+/// proof-of-origin token and answers 403 further in, so checking the start alone
+/// would queue a download that can never finish.
+pub fn verification_offsets(content_length: Option<u64>) -> Vec<u64> {
+    match content_length {
+        Some(len) if len > 4096 => vec![0, len / 2, len - 1024],
+        _ => vec![0],
+    }
+}
+
+async fn fully_readable(
+    client: &reqwest::Client,
+    stream: &ResolvedStream,
+    user_agent: &str,
+) -> bool {
+    for offset in verification_offsets(stream.content_length) {
+        let ok = match client
+            .get(&stream.url)
+            .header("User-Agent", user_agent)
+            .header("Range", format!("bytes={offset}-{}", offset + 1023))
+            .send()
+            .await
+        {
+            Ok(r) => r.status().as_u16() == 206 || r.status().is_success(),
+            Err(_) => false,
+        };
+        if !ok {
+            return false;
+        }
+    }
+    true
 }
 
 struct ClientProfile {
@@ -309,6 +347,8 @@ pub async fn resolve_youtube_video(
         .ok_or_else(|| YouTubeResolveError::InvalidUrl(input.to_string()))?;
 
     let mut reasons = Vec::new();
+    let mut blocked = false;
+    let mut title: Option<String> = None;
 
     for profile in CLIENT_PROFILES {
         let mut client_ctx = json!({
@@ -362,23 +402,26 @@ pub async fn resolve_youtube_video(
             }
         };
 
+        if title.is_none() {
+            title = data
+                .pointer("/videoDetails/title")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string);
+        }
+
         if let Some(resolved) = pick_best_from_response(&video_id, &data, profile.user_agent) {
-            // Verify the resolved video URL actually allows a real byte read (not just bytes=0-0)
-            // before returning it; some profiles return URLs that 403 on chunk downloads.
-            let probe_ok = match client
-                .get(&resolved.video.url)
-                .header("User-Agent", profile.user_agent)
-                .header("Range", "bytes=0-1023")
-                .send()
-                .await
-            {
-                Ok(r) => r.status().is_success() || r.status().as_u16() == 206,
-                Err(_) => false,
+            let video_ok = fully_readable(client, &resolved.video, profile.user_agent).await;
+            let audio_ok = match &resolved.audio {
+                Some(audio) => fully_readable(client, audio, profile.user_agent).await,
+                None => true,
             };
-            if probe_ok {
+            if video_ok && audio_ok {
                 return Ok(resolved);
             }
-            reasons.push(format!("{}: resolved URL rejected byte probe", profile.name));
+            blocked = true;
+            reasons.push(format!("{}: stream cut off after the first part (403)", profile.name));
             continue;
         }
 
@@ -390,15 +433,33 @@ pub async fn resolve_youtube_video(
             .pointer("/playabilityStatus/reason")
             .and_then(Value::as_str)
             .unwrap_or("no direct formats");
+        if matches!(status, "LOGIN_REQUIRED" | "UNPLAYABLE") && reason.contains("bot") {
+            blocked = true;
+        }
         reasons.push(format!("{}: {status} ({reason})", profile.name));
     }
 
-    Err(YouTubeResolveError::NoDirectStreams(reasons.join("; ")))
+    if blocked {
+        Err(YouTubeResolveError::Blocked {
+            reason: reasons.join("; "),
+            video_id,
+            title,
+        })
+    } else {
+        Err(YouTubeResolveError::NoDirectStreams(reasons.join("; ")))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verifies_start_middle_and_end_of_a_stream() {
+        assert_eq!(verification_offsets(Some(211_567_976)), vec![0, 105_783_988, 211_566_952]);
+        assert_eq!(verification_offsets(Some(100)), vec![0]);
+        assert_eq!(verification_offsets(None), vec![0]);
+    }
 
     #[test]
     fn extracts_video_id_from_all_url_forms() {

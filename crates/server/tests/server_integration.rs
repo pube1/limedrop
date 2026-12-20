@@ -278,6 +278,17 @@ async fn full_rest_lifecycle_and_live_settings_origin_sync() {
     let invalid_json: Value = invalid_dl.json().await.unwrap();
     assert_eq!(invalid_json["error"], "invalid_request");
 
+    // yt-dlp is a YouTube fallback only: other sites are refused.
+    let not_youtube = client
+        .post(format!("{base}/download"))
+        .header("Origin", &valid_ext_origin)
+        .header(AUTH_HEADER_NAME, &token)
+        .json(&json!({ "url": "https://example.com/watch?v=x", "kind": "ytdlp" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(not_youtube.status(), StatusCode::BAD_REQUEST);
+
     // Valid POST /download -> 201 Created
     let create_resp = client
         .post(format!("{base}/download"))

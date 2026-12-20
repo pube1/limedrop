@@ -27,6 +27,8 @@ pub enum MediaKind {
     Audio,
     Hls,
     Dash,
+    /// A YouTube page handed to yt-dlp because the direct download was blocked.
+    YtDlp,
 }
 
 impl MediaKind {
@@ -36,6 +38,7 @@ impl MediaKind {
             Self::Audio => "audio",
             Self::Hls => "hls",
             Self::Dash => "dash",
+            Self::YtDlp => "ytdlp",
         }
     }
 
@@ -45,6 +48,7 @@ impl MediaKind {
             "audio" => Ok(Self::Audio),
             "hls" => Ok(Self::Hls),
             "dash" => Ok(Self::Dash),
+            "ytdlp" => Ok(Self::YtDlp),
             other => Err(QueueError::InvalidData(format!("unknown media kind: {other}"))),
         }
     }
@@ -52,7 +56,7 @@ impl MediaKind {
     pub fn default_extension(self) -> &'static str {
         match self {
             Self::Audio => "m4a",
-            Self::Video | Self::Hls | Self::Dash => "mp4",
+            Self::Video | Self::Hls | Self::Dash | Self::YtDlp => "mp4",
         }
     }
 }

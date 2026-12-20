@@ -178,6 +178,11 @@ impl QueueManager {
         }
 
         validate_http_url(&req.url)?;
+        if req.kind == MediaKind::YtDlp && !downloader::ytdlp::is_supported_url(&req.url) {
+            return Err(QueueError::InvalidRequest(
+                "yt-dlp downloads are only used for YouTube pages".into(),
+            ));
+        }
         if let Some(fb) = req.fallback_url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
             validate_http_url(fb)?;
         }
@@ -218,7 +223,7 @@ impl QueueManager {
         let inferred_pair_role = clean_pair_id.as_ref().and(req.pair_role.or(match req.kind {
             MediaKind::Video => Some(PairRole::Video),
             MediaKind::Audio => Some(PairRole::Audio),
-            MediaKind::Hls | MediaKind::Dash => None,
+            MediaKind::Hls | MediaKind::Dash | MediaKind::YtDlp => None,
         }));
         let inferred_pair_total = clean_pair_id.as_ref().map(|_| req.pair_total.unwrap_or(2).max(1));
 
@@ -524,6 +529,13 @@ impl QueueManager {
             }
         }
 
+        if rec.kind == MediaKind::YtDlp && rec.status != DownloadStatus::Completed {
+            // Half-downloaded yt-dlp tracks are useless once the entry is gone.
+            for part in downloader::ytdlp::partial_files(&Path::new(&rec.file_path).with_extension("")) {
+                let _ = tokio::fs::remove_file(part).await;
+            }
+        }
+
         if let Some(ref pair_id) = rec.pair_id {
             self.prune_pair_lock_if_unused(pair_id).await;
         }
@@ -723,6 +735,10 @@ impl QueueManager {
                     false,
                 )?;
                 Ok(rec.pair_id)
+            }
+            MediaKind::YtDlp => {
+                self.execute_ytdlp_download(id, &rec, &dest_path, &dl_config, task).await?;
+                Ok(None)
             }
             MediaKind::Video | MediaKind::Audio => {
                 let existing_parts = self
@@ -1088,6 +1104,93 @@ impl QueueManager {
         }
     }
 
+    /// YouTube fallback: hands the page URL to yt-dlp (fetched on first use) and mirrors its
+    /// progress into the usual tracker so the UI shows bytes, speed and percentage.
+    async fn execute_ytdlp_download(
+        &self,
+        id: &str,
+        rec: &DownloadRecord,
+        dest_path: &std::path::Path,
+        dl_config: &DownloaderConfig,
+        task: &Arc<ActiveTask>,
+    ) -> Result<(), DownloadError> {
+        use downloader::ytdlp;
+
+        let cancel = task.cancel_token.child_token();
+        self.set_status_and_emit(id, DownloadStatus::Probing, None, None);
+        let client = reqwest::Client::builder()
+            .user_agent(concat!("Limedrop/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(20))
+            .build()
+            .map_err(DownloadError::Http)?;
+        let tools_dir = ytdlp::default_tools_dir();
+        let (exe, js_runtime) = tokio::select! {
+            _ = cancel.cancelled() => return Err(DownloadError::Cancelled),
+            res = async {
+                let exe = ytdlp::ensure_ytdlp(&client, &tools_dir).await?;
+                let js = ytdlp::ensure_js_runtime(&client, &tools_dir).await?;
+                Ok::<_, DownloadError>((exe, js))
+            } => res?,
+        };
+        let ffmpeg = discover_ffmpeg(dl_config.ffmpeg_path.as_deref()).ok();
+
+        let job = ytdlp::YtDlpJob {
+            url: rec.url.clone(),
+            output_stem: dest_path.with_extension(""),
+            max_height: ytdlp::parse_max_height(rec.quality.as_deref()),
+            ffmpeg,
+        };
+        let progress = Arc::new(ytdlp::YtDlpProgress::default());
+
+        self.set_status_and_emit(id, DownloadStatus::Downloading, None, None);
+        task.tracker.downloaded_bytes.store(0, Ordering::Relaxed);
+        task.tracker_active.store(true, Ordering::Relaxed);
+        let mirror_stop = CancellationToken::new();
+        let mirror = {
+            let progress = Arc::clone(&progress);
+            let task = Arc::clone(task);
+            let stop = mirror_stop.clone();
+            tokio::spawn(async move {
+                let mut tick = tokio::time::interval(Duration::from_millis(250));
+                loop {
+                    tokio::select! {
+                        _ = stop.cancelled() => break,
+                        _ = tick.tick() => {
+                            task.tracker
+                                .downloaded_bytes
+                                .store(progress.downloaded.load(Ordering::Relaxed), Ordering::Relaxed);
+                            let total = progress.total.load(Ordering::Relaxed);
+                            if total > 0 {
+                                *task.total_bytes.lock().expect("total_bytes lock poisoned") = Some(total);
+                            }
+                        }
+                    }
+                }
+            })
+        };
+        let flusher_cancel = task.cancel_token.child_token();
+        let flusher = self.spawn_flusher_task(id.to_string(), Arc::clone(task), flusher_cancel.clone());
+
+        let result = ytdlp::run_ytdlp(&exe, &js_runtime, &job, progress, cancel).await;
+
+        mirror_stop.cancel();
+        let _ = mirror.await;
+        flusher_cancel.cancel();
+        let _ = flusher.await;
+
+        let final_path = result?;
+        let size = std::fs::metadata(&final_path).map(|m| m.len()).unwrap_or(0);
+        self.db
+            .update_muxed_output(id, &final_path.to_string_lossy(), size)
+            .map_err(|e| DownloadError::Io(std::io::Error::other(e.to_string())))?;
+        if let Ok(Some(done)) = self.db.get_download(id) {
+            self.events.emit(QueueEvent::DownloadCompleted {
+                download: done.into_view(0),
+            });
+        }
+        Ok(())
+    }
+
     fn spawn_flusher_task(
         &self,
         id: String,
@@ -1245,6 +1348,8 @@ impl QueueManager {
             DownloadError::FfmpegFailed { .. } => "FFMPEG_FAILED",
             DownloadError::InvalidUrl(_) => "INVALID_URL",
             DownloadError::HttpStatus { .. } => "HTTP_ERROR",
+            DownloadError::ToolSetup(_) => "YTDLP_SETUP_FAILED",
+            DownloadError::YtDlpFailed { .. } => "YTDLP_FAILED",
             _ => "DOWNLOAD_FAILED",
         };
         let msg = err.to_string();

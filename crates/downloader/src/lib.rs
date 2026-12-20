@@ -7,6 +7,7 @@ pub mod error;
 pub mod ffmpeg;
 pub mod probe;
 pub mod youtube;
+pub mod ytdlp;
 
 pub use engine::{
     compute_initial_parts, download_file, download_single_stream, resume_ranged_download,
@@ -22,3 +23,4 @@ pub use youtube::{
     extract_youtube_video_id, resolve_youtube_video, ResolvedStream, YouTubeResolveError,
     YouTubeResolved,
 };
+pub use ytdlp::{YtDlpJob, YtDlpProgress};

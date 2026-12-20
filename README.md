@@ -7,7 +7,7 @@
 **Download any video you can play in your browser — fast, with one click.**
 
 A free, IDM-style video downloader for Windows: a small desktop app plus a Chrome / Edge extension.
-Built in Rust. No `yt-dlp`, no accounts, nothing leaves your PC.
+Built in Rust. No accounts, nothing leaves your PC.
 
 [**⬇ Download for Windows**](../../releases/latest) · [Features](#features) · [How it works](#how-it-works) · [Build from source](#build-from-source) · [Türkçe](#türkçe)
 
@@ -21,6 +21,9 @@ Built in Rust. No `yt-dlp`, no accounts, nothing leaves your PC.
 - **Fast.** Files are split into parts and downloaded over several connections at once, like IDM. Idle connections take over the slow ones' work.
 - **Pause and resume.** Downloads survive app restarts. If a link expires, Limedrop picks it up again when you replay the video.
 - **The right video, every time.** It understands Instagram, TikTok, YouTube and X feeds, where the page preloads the next videos, and always downloads the one you clicked.
+- **YouTube, even when YouTube pushes back.** Limedrop downloads YouTube videos directly when it can. When
+  YouTube blocks that (a "not a bot" check, or a file that stops after the first minute), it hands the video to
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp) instead, automatically. You still get one MP4 in the same list.
 - **HLS, DASH, separate audio tracks:** merged into a single MP4 with FFmpeg, without re-encoding.
 - **Starts with Windows (optional).** It sits quietly in the tray so the browser button always works.
 - **Update notifications.** The app tells you when a new version is out.
@@ -89,6 +92,22 @@ Your settings and download history are in `%LOCALAPPDATA%\tool53`. Delete that f
    then falls back to timing.
 3. The desktop app probes the file, splits it into ranges and downloads them in parallel straight into the
    final file. HLS/DASH and separate audio and video tracks go through FFmpeg with `-c copy`.
+
+### YouTube and yt-dlp
+
+YouTube increasingly refuses direct downloads to clients that can't solve its JavaScript challenges: it asks to
+"sign in to confirm you're not a bot", or serves only about the first minute of a file and answers `403` after that.
+
+1. Limedrop first tries its own resolver. Before queueing anything it reads the start, middle and end of each
+   stream, so a file that would be cut off is never started (no half-empty files).
+2. If YouTube blocks it, the extension queues the page as a **yt-dlp** download instead. The app runs yt-dlp
+   in the background with a progress bar like any other download; pause, resume and delete work as usual.
+3. yt-dlp is only used for this. The first time it's needed, the app downloads `yt-dlp.exe` from its official
+   GitHub release into `%LOCALAPPDATA%\tool53\tools`, checks it against the published SHA-256 sum, and refreshes
+   it every few days. To solve YouTube's challenges yt-dlp needs a JavaScript runtime: Node.js is used if it is
+   installed, otherwise Deno (about 45 MB, also verified) is downloaded once.
+4. Only YouTube URLs are ever passed to yt-dlp, after `--`, with `--no-config`. A transient `403` is retried
+   and resumes from the partial file.
 
 ### Security
 
@@ -177,6 +196,11 @@ IDM gibi dosyayı parçalara bölüp aynı anda birden fazla bağlantıyla indir
 
 Sonra herhangi bir sitede videonun üstüne gel ve **İndir**'e bas. Yeni sürüm çıkınca uygulama haber verir.
 HLS/DASH videolar ve ayrı ses izleri için FFmpeg gerekir (`winget install Gyan.FFmpeg`).
+
+**YouTube:** Önce Limedrop'un kendi hızlı yöntemi denenir. YouTube engellerse ("bot olmadığını doğrula" ya da
+ilk dakikadan sonra 403) video otomatik olarak [yt-dlp](https://github.com/yt-dlp/yt-dlp) ile indirilir. yt-dlp
+ilk ihtiyaçta resmi sürümünden indirilir ve SHA-256 ile doğrulanır. Node.js yoksa bir kereliğine Deno da
+(~45 MB) indirilir.
 
 ---
 

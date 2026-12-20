@@ -183,7 +183,11 @@ export async function resolveYouTube(pageUrl, deps = {}) {
 
   const data = await parseJsonSafe(resp);
   if (!resp.ok) {
-    throw new Error(data?.message || data?.error || `YouTube resolve failed (HTTP ${resp.status})`);
+    const err = new Error(data?.message || data?.error || `YouTube resolve failed (HTTP ${resp.status})`);
+    err.code = data?.error || "youtube_resolve_failed";
+    err.videoId = data?.video_id || null;
+    err.title = data?.title || null;
+    throw err;
   }
   return data;
 }

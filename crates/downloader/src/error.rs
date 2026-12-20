@@ -16,6 +16,12 @@ pub enum DownloadError {
     #[error("ffmpeg failed (exit code {code:?}): {stderr}")]
     FfmpegFailed { code: Option<i32>, stderr: String },
 
+    #[error("could not prepare yt-dlp: {0}")]
+    ToolSetup(String),
+
+    #[error("yt-dlp failed (exit code {code:?}): {message}")]
+    YtDlpFailed { code: Option<i32>, message: String },
+
     #[error("unexpected HTTP status {status} for {url}")]
     HttpStatus { status: u16, url: String },
 
