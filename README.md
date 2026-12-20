@@ -138,9 +138,8 @@ host first and packs it next to the app, using the extra bundle settings in `src
 3. Create a GitHub release tagged `vX.Y.Z` and attach the `-setup.exe`. Running apps will show the update
    banner.
 
-> The update check reads `https://api.github.com/repos/<owner>/<repo>/releases/latest` without credentials,
-> so it only sees releases of a **public** repository. The repository is set in
-> `src-tauri/src/update_check.rs` (`UPDATE_REPO`).
+> The update check reads `https://api.github.com/repos/pube1/limedrop/releases/latest`. To point a fork at its
+> own releases, change `UPDATE_REPO` in `src-tauri/src/update_check.rs`.
 
 ### Project layout
 
@@ -181,4 +180,12 @@ HLS/DASH videolar ve ayrı ses izleri için FFmpeg gerekir (`winget install Gyan
 
 ---
 
-<sub>For personal use. Respect the terms of the sites you use and the rights of content creators.</sub>
+## License
+
+Limedrop is free software under the [GNU General Public License v3.0](LICENSE). You can use, study, change and
+share it. If you distribute a modified version, it must stay open source under the same license and keep the
+original copyright notice.
+
+Copyright © 2026 pube1
+
+<sub>Respect the terms of the sites you use and the rights of content creators.</sub>
