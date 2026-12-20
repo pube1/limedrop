@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// `owner/repo` on GitHub whose releases are checked.
-pub const UPDATE_REPO: &str = "OWNER/limedrop";
+pub const UPDATE_REPO: &str = "pube1/limedrop";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
