@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Limedrop Video Downloader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Capture playing video, audio, HLS, and DASH streams and download them with Limedrop.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAx7224qizlZ5guqlcmkBsFwYez/famRZz2tc/Q237e5FoybVmb7WcWedQXWv2G6YzLyOpvoNbTsQbahgmCPB4WFfjwn/JnQ/XmdGm4oUvsOlv2nk433hRVkFNpon0ERoGxr+wMcEx5fixh5Vbq7VxznC4TR4qny4ZjOinvnimy+qHr/wRb0iXnD5+ac0QP6cV1A3eXKf6QD2YhUCD1HyEbfk7IzJjA7Ruy9qPTIZVoi8XiyLhomstPVow8PNGmT7qcZ5WHR8ptpfswh0N9d5Tr8uWpESGj2yfNs2vP1RXhITLxIp+lv2PN7BdiGwkgU+bDcN6UmlnSj9UlbR9PTMJJQIDAQAB",
   "permissions": [
